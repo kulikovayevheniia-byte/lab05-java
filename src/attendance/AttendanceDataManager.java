@@ -131,4 +131,53 @@ public final class AttendanceDataManager {
         journal = loaded;
         return count;
     }
+
+    private static String line(int... widths) {
+        StringBuilder sb = new StringBuilder("+");
+        for (int w : widths) sb.append("-".repeat(w + 2)).append('+');
+        return sb.toString();
+    }
+
+    private static String cut(String s, int n) {
+        if (s == null) return "";
+        return s.length() <= n ? s : s.substring(0, n - 1) + "…";
+    }
+
+    /** Виведення відомості таблицею з горизонтальними й вертикальними лініями. */
+    public static void printData() {
+        AttendanceJournal j = getJournal();
+        System.out.println("Дисципліна: " + j.getCourse());
+        if (j.getRecords().isEmpty()) { System.out.println("Журнал порожній."); return; }
+        String sep = line(3, 22, 10, 4, 8, 8, 7, 24);
+        String row = "| %-3s | %-22s | %-10s | %-4s | %8s | %8s | %7s | %-24s |%n";
+        System.out.println(sep);
+        System.out.printf(row, "№", "Студент", "Дата", "Пара", "Пропущ.", "Виправд.", "Невипр.", "Причина");
+        System.out.println(sep);
+        int i = 1;
+        for (AttendanceRecord r : j.getRecords())
+            System.out.printf(row, i++, cut(r.getStudent().getFullName(), 22), r.getDate(), r.getLessonNumber(),
+                    r.getHoursMissed(), r.getExcusedHours(), r.getUnexcusedHours(), cut(r.getExcuseReason(), 24));
+        System.out.println(sep);
+    }
+
+    /** Підсумок по студентах: пропущені, виправдані, без поважної причини. */
+    public static void printSummary() {
+        AttendanceJournal j = getJournal();
+        if (j.getCourse().getStudents().isEmpty()) { System.out.println("Немає студентів."); return; }
+        String sep = line(22, 8, 8, 7);
+        String row = "| %-22s | %8s | %8s | %7s |%n";
+        System.out.println("Дисципліна: " + j.getCourse());
+        System.out.println(sep);
+        System.out.printf(row, "Студент", "Пропущ.", "Виправд.", "Невипр.");
+        System.out.println(sep);
+        int all = 0, exc = 0;
+        for (Student s : j.getCourse().getStudents()) {
+            int t = j.totalMissedHours(s), x = j.totalExcusedHours(s);
+            all += t; exc += x;
+            System.out.printf(row, cut(s.getFullName(), 22), t, x, j.unexcusedHours(s));
+        }
+        System.out.println(sep);
+        System.out.printf(row, "РАЗОМ", all, exc, all - exc);
+        System.out.println(sep);
+    }
 }
