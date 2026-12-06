@@ -98,6 +98,7 @@ public final class AttendanceDataManager {
             while ((line = br.readLine()) != null) {
                 n++;
                 if (line.isBlank()) continue;
+                Student created = null;   // студент, доданий цим рядком
                 try {
                     String[] f = line.split(java.util.regex.Pattern.quote(String.valueOf(DELIMITER)), -1);
                     if (f.length != 8) throw new IllegalArgumentException("очікувалось 8 полів, отримано " + f.length);
@@ -108,7 +109,7 @@ public final class AttendanceDataManager {
                         throw new IllegalArgumentException("інша дисципліна: " + f[0]);
                     }
                     Student s = findStudent(course, f[2]);
-                    if (s == null) { s = new Student(f[2]); course.enroll(s); }
+                    if (s == null) { s = new Student(f[2]); course.enroll(s); created = s; }
                     LocalDate date = LocalDate.parse(f[3].trim());
                     int lesson = Integer.parseInt(f[4].trim());
                     int hours = Integer.parseInt(f[5].trim());
@@ -120,6 +121,7 @@ public final class AttendanceDataManager {
                     }
                     count++;
                 } catch (IllegalArgumentException | IllegalStateException | DateTimeParseException e) {
+                    if (created != null && course.isEnrolled(created)) course.unenroll(created);
                     System.out.println("Рядок " + n + " пропущено: " + e.getMessage());
                 }
             }
